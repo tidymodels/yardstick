@@ -94,6 +94,19 @@ test_that("Case weights calculations are correct", {
   expect_true(weighted_unbiased != weighted_biased)
 })
 
+test_that("biased CCC agrees with repeated observations and normalized weights", {
+  truth <- c(1, 2, 3, 4, 5)
+  estimate <- c(1.5, 1.8, 3.6, 3.9, 5.5)
+  w <- c(1, 3, 1, 2, 1)
+  expected <- ccc_vec(rep(truth, w), rep(estimate, w), bias = TRUE)
+
+  expect_equal(ccc_vec(truth, estimate, bias = TRUE, case_weights = w), expected)
+  expect_equal(
+    ccc_vec(truth, estimate, bias = TRUE, case_weights = w / sum(w)),
+    expected
+  )
+})
+
 test_that("works with hardhat case weights", {
   solubility_test$weights <- floor(read_weights_solubility_test())
   df <- solubility_test
