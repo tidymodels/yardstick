@@ -1,5 +1,8 @@
 # yardstick (development version)
 
+* `ccc(bias = TRUE)` now gives the same concordance with frequency weights as
+  with repeated observations (@yucheng-du, #651).
+
 # yardstick 1.5.0
 
 ## New Metrics

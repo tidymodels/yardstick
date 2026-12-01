@@ -118,24 +118,23 @@ ccc_impl <- function(truth, estimate, bias, case_weights) {
   truth_mean <- yardstick_mean(truth, case_weights = case_weights)
   estimate_mean <- yardstick_mean(estimate, case_weights = case_weights)
 
-  truth_variance <- yardstick_var(truth, case_weights = case_weights)
-  estimate_variance <- yardstick_var(estimate, case_weights = case_weights)
-
-  covariance <- yardstick_cov(truth, estimate, case_weights = case_weights)
-
-  if (bias) {
-    # Assumes `case_weights` are frequency weights so we can generate an
-    # appropriate `n`
-    if (is.null(case_weights)) {
-      n <- length(estimate)
-    } else {
-      n <- sum(case_weights)
-    }
-
-    estimate_variance <- estimate_variance * (n - 1) / n
-    truth_variance <- truth_variance * (n - 1) / n
-    covariance <- covariance * (n - 1) / n
-  }
+  method <- if (bias) "ML" else "unbiased"
+  truth_variance <- yardstick_var(
+    truth,
+    case_weights = case_weights,
+    method = method
+  )
+  estimate_variance <- yardstick_var(
+    estimate,
+    case_weights = case_weights,
+    method = method
+  )
+  covariance <- yardstick_cov(
+    truth,
+    estimate,
+    case_weights = case_weights,
+    method = method
+  )
 
   numerator <- 2 * covariance
   denominator <- truth_variance +

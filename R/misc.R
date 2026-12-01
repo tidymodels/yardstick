@@ -157,17 +157,24 @@ yardstick_sd <- function(x, ..., case_weights = NULL) {
   sqrt(variance)
 }
 
-yardstick_var <- function(x, ..., case_weights = NULL) {
+yardstick_var <- function(x, ..., case_weights = NULL, method = "unbiased") {
   check_dots_empty()
 
   yardstick_cov(
     truth = x,
     estimate = x,
-    case_weights = case_weights
+    case_weights = case_weights,
+    method = method
   )
 }
 
-yardstick_cov <- function(truth, estimate, ..., case_weights = NULL) {
+yardstick_cov <- function(
+  truth,
+  estimate,
+  ...,
+  case_weights = NULL,
+  method = "unbiased"
+) {
   check_dots_empty()
 
   if (is.null(case_weights)) {
@@ -214,7 +221,7 @@ yardstick_cov <- function(truth, estimate, ..., case_weights = NULL) {
     wt = case_weights,
     cor = FALSE,
     center = TRUE,
-    method = "unbiased"
+    method = method
   )
 
   cov <- cov$cov
