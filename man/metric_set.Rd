@@ -10,9 +10,12 @@ metric_set(...)
 \item{...}{The bare names of the functions to be included in the metric set.}
 }
 \value{
-An object with classes:\code{"numeric_metric_set"},\code{"metric_set"}, and \code{"function"}.
-This consolidates metric functions into a singular function that can compute
-them simultaneously.
+A function with classes \code{"metric_set"} and \code{"function"}, along with a
+class for the type of metrics it contains: \code{"numeric_metric_set"},
+\code{"class_prob_metric_set"}, \code{"survival_metric_set"}, or
+\code{"quantile_metric_set"} (which is also used when quantile metrics are mixed
+with numeric metrics). This consolidates metric functions into a singular
+function that can compute them simultaneously.
 }
 \description{
 \code{metric_set()} allows you to combine multiple metric functions together
@@ -24,17 +27,26 @@ All functions must be either:
 \item Only numeric metrics
 \item A mix of class metrics or class prob metrics
 \item A mix of dynamic, integrated, and static survival metrics
+\item A mix of quantile metrics and numeric metrics
 }
 
 For instance, \code{rmse()} can be used with \code{mae()} because they
 are numeric metrics, but not with \code{accuracy()} because it is a classification
 metric. But \code{accuracy()} can be used with \code{roc_auc()}.
 
+When quantile metrics are mixed with numeric metrics, \code{estimate} should be
+a column of quantile predictions (a \code{hardhat::quantile_pred()} object). The
+numeric metrics are computed using the median of each prediction, as given
+by the \code{median()} method for these objects: the 0.5 quantile if it was
+predicted, or a linear interpolation of the two closest quantiles
+otherwise. If the quantile levels do not span 0.5, the median is \code{NA} and
+is handled according to \code{na_rm}.
+
 The returned metric function will have a different argument list
 depending on whether numeric metrics or a mix of class/prob metrics were
 passed in.
 
-\if{html}{\out{<div class="sourceCode">}}\preformatted{# Numeric metric set signature:
+\if{html}{\out{<div class="sourceCode">}}\preformatted{# Numeric metric set and quantile metric set signature:
 fn(
   data,
   truth,
@@ -141,6 +153,22 @@ class_and_probs_metrics <- metric_set(roc_auc, pr_auc, accuracy)
 hpc_cv |>
   group_by(Resample) |>
   class_and_probs_metrics(obs, VF:L, estimate = pred)
+
+# ---------------------------------------------------------------------------
+# Quantile metrics can be mixed with numeric metrics. The numeric metrics
+# use the median of the quantile predictions.
+
+quantile_data <- tibble(
+  truth = c(3.3, 7.1),
+  pred = hardhat::quantile_pred(
+    rbind(1:5, 8:12),
+    quantile_levels = c(0.1, 0.25, 0.5, 0.75, 0.9)
+  )
+)
+
+quantile_and_numeric_metrics <- metric_set(weighted_interval_score, rmse)
+
+quantile_and_numeric_metrics(quantile_data, truth = truth, estimate = pred)
 
 }
 \seealso{
