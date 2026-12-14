@@ -126,6 +126,7 @@ Collate:
     'probcurve-lift_curve.R'
     'probcurve-pr_curve.R'
     'probcurve-roc_curve.R'
+    'quant-quantile_coverage.R'
     'quant-weighted_interval_score.R'
     'reexports.R'
     'surv-brier_survival.R'
@@ -137,4 +138,4 @@ Collate:
     'template.R'
     'validation.R'
     'yardstick-package.R'
-Config/roxygen2/version: 8.1.0
+Config/roxygen2/version: 8.1.2
