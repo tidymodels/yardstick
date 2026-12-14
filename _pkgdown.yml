@@ -110,6 +110,7 @@ reference:
 
 - title: Quantile Metrics
   contents:
+  - quantile_coverage
   - weighted_interval_score
 
 - title: Curve Functions

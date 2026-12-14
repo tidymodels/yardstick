@@ -19,6 +19,7 @@ calibration of distributional forecasts.
 \section{Available metrics}{
 
 \describe{
+\item{\code{\link[=quantile_coverage]{quantile_coverage()}}}{Direction: zero. Range: [-1, 1]}
 \item{\code{\link[=weighted_interval_score]{weighted_interval_score()}}}{Direction: minimize. Range: [0, Inf]}
 }
 }

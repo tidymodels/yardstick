@@ -1,5 +1,9 @@
 # yardstick (development version)
 
+## New Metrics
+
+* New `quantile_coverage()` computes the proportion of observations that fall within an interval defined by two predicted quantiles, optionally minus an expected (`target`) coverage.
+
 # yardstick 1.5.0
 
 ## New Metrics
