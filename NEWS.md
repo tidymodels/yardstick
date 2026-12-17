@@ -1,6 +1,6 @@
 # yardstick (development version)
 
-* `metric_set()` can now combine quantile metrics, such as `weighted_interval_score()`, with numeric metrics. The numeric metrics are computed using the median of the quantile predictions.
+* `metric_set()` can now combine quantile metrics, such as `weighted_interval_score()`, with numeric metrics. The numeric metrics are computed using the median of the quantile predictions. (#654)
 
 # yardstick 1.5.0
 
