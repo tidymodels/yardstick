@@ -12,17 +12,26 @@
 #' - Only numeric metrics
 #' - A mix of class metrics or class prob metrics
 #' - A mix of dynamic, integrated, and static survival metrics
+#' - A mix of quantile metrics and numeric metrics
 #'
 #' For instance, `rmse()` can be used with `mae()` because they
 #' are numeric metrics, but not with `accuracy()` because it is a classification
 #' metric. But `accuracy()` can be used with `roc_auc()`.
+#'
+#' When quantile metrics are mixed with numeric metrics, `estimate` should be
+#' a column of quantile predictions (a `hardhat::quantile_pred()` object). The
+#' numeric metrics are computed using the median of each prediction, as given
+#' by the `median()` method for these objects: the 0.5 quantile if it was
+#' predicted, or a linear interpolation of the two closest quantiles
+#' otherwise. If the quantile levels do not span 0.5, the median is `NA` and
+#' is handled according to `na_rm`.
 #'
 #' The returned metric function will have a different argument list
 #' depending on whether numeric metrics or a mix of class/prob metrics were
 #' passed in.
 #'
 #' ```
-#' # Numeric metric set signature:
+#' # Numeric metric set and quantile metric set signature:
 #' fn(
 #'   data,
 #'   truth,
@@ -84,9 +93,12 @@
 #' to set the estimator on a metric by metric basis and still use it in a
 #' `metric_set()`.
 #' @return
-#' An object with classes:`"numeric_metric_set"`,`"metric_set"`, and `"function"`.
-#'  This consolidates metric functions into a singular function that can compute
-#'   them simultaneously.
+#' A function with classes `"metric_set"` and `"function"`, along with a
+#' class for the type of metrics it contains: `"numeric_metric_set"`,
+#' `"class_prob_metric_set"`, `"survival_metric_set"`, or
+#' `"quantile_metric_set"` (which is also used when quantile metrics are mixed
+#' with numeric metrics). This consolidates metric functions into a singular
+#' function that can compute them simultaneously.
 #' @examples
 #' library(dplyr)
 #'
@@ -132,6 +144,22 @@
 #'   group_by(Resample) |>
 #'   class_and_probs_metrics(obs, VF:L, estimate = pred)
 #'
+#' # ---------------------------------------------------------------------------
+#' # Quantile metrics can be mixed with numeric metrics. The numeric metrics
+#' # use the median of the quantile predictions.
+#'
+#' quantile_data <- tibble(
+#'   truth = c(3.3, 7.1),
+#'   pred = hardhat::quantile_pred(
+#'     rbind(1:5, 8:12),
+#'     quantile_levels = c(0.1, 0.25, 0.5, 0.75, 0.9)
+#'   )
+#' )
+#'
+#' quantile_and_numeric_metrics <- metric_set(weighted_interval_score, rmse)
+#'
+#' quantile_and_numeric_metrics(quantile_data, truth = truth, estimate = pred)
+#'
 #' @seealso [metrics()], [get_metrics()]
 #'
 #' @export
@@ -156,6 +184,12 @@ metric_set <- function(...) {
   validate_function_class(fns)
 
   fn_cls <- class1(fns[[1]])
+
+  # Quantile metrics can be mixed with numeric metrics, in any order
+  has_quantile <- any(vapply(fns, inherits, logical(1), "quantile_metric"))
+  if (has_quantile) {
+    fn_cls <- "quantile_metric"
+  }
 
   # signature of the function is different depending on input functions
   if (fn_cls == "numeric_metric") {
@@ -617,6 +651,48 @@ make_quantile_metric_function <- function(fns) {
     # Construct calls from the functions + arguments
     calls <- lapply(fns, call2, !!!call_args)
 
+    is_numeric <- vapply(fns, inherits, logical(1), "numeric_metric")
+
+    if (any(is_numeric)) {
+      estimate_col <- yardstick_eval_select(
+        expr = enquo(estimate),
+        data = data,
+        arg = "estimate",
+        error_call = call("metric_set")
+      )
+      quantile_estimate <- data[[estimate_col]]
+
+      if (!inherits(quantile_estimate, "quantile_pred")) {
+        cli::cli_abort(
+          "When mixing quantile and numeric metrics, {.arg estimate} should be
+          a {.cls quantile_pred} object, not {.obj_type_friendly {quantile_estimate}}.",
+          call = call("metric_set")
+        )
+      }
+
+      median_col <- vctrs::vec_as_names(
+        c(names(data), ".pred_median"),
+        repair = "unique",
+        quiet = TRUE
+      )
+      median_col <- median_col[[length(median_col)]]
+
+      # `median()` gives a logical `NA` when the levels don't span 0.5
+      data_median <- data
+      data_median[[median_col]] <- as.double(stats::median(quantile_estimate))
+
+      numeric_args <- quos(
+        data = data_median,
+        truth = !!enquo(truth),
+        estimate = !!sym(median_col),
+        na_rm = na_rm,
+        case_weights = !!enquo(case_weights),
+        ... = ...
+      )
+
+      calls[is_numeric] <- lapply(fns[is_numeric], call2, !!!numeric_args)
+    }
+
     calls <- mapply(call_remove_static_arguments, calls, fns)
 
     # Evaluate
@@ -712,6 +788,10 @@ validate_function_class <- function(fns) {
     return(invisible(fns))
   }
 
+  if (all(fn_cls_unique %in% c("numeric_metric", "quantile_metric"))) {
+    return(invisible(fns))
+  }
+
   # Special case unevaluated groupwise metric factories
   if ("metric_factory" %in% fn_cls) {
     factories <- fn_cls[fn_cls == "metric_factory"]
@@ -778,6 +858,7 @@ validate_function_class <- function(fns) {
       "*" = "only numeric metrics.",
       "*" = "a mix of class metrics and class probability metrics.",
       "*" = "a mix of dynamic and static survival metrics.",
+      "*" = "a mix of quantile metrics and numeric metrics.",
       "i" = "The following metric function types are being mixed:",
       fn_pastable
     ),

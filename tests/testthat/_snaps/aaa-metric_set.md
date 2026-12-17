@@ -1,3 +1,11 @@
+# metric_set() - quantile and numeric needs quantile estimate
+
+    Code
+      set(solubility_test, truth = solubility, estimate = prediction)
+    Condition
+      Error in `metric_set()`:
+      ! When mixing quantile and numeric metrics, `estimate` should be a <quantile_pred> object, not a double vector.
+
 # print metric_set works
 
     Code
@@ -132,6 +140,7 @@
       * only numeric metrics.
       * a mix of class metrics and class probability metrics.
       * a mix of dynamic and static survival metrics.
+      * a mix of quantile metrics and numeric metrics.
       i The following metric function types are being mixed:
       - numeric (rmse)
       - class (accuracy)
@@ -146,6 +155,7 @@
       * only numeric metrics.
       * a mix of class metrics and class probability metrics.
       * a mix of dynamic and static survival metrics.
+      * a mix of quantile metrics and numeric metrics.
       i The following metric function types are being mixed:
       - numeric (rmse)
       - class (accuracy)
@@ -161,6 +171,7 @@
       * only numeric metrics.
       * a mix of class metrics and class probability metrics.
       * a mix of dynamic and static survival metrics.
+      * a mix of quantile metrics and numeric metrics.
       i The following metric function types are being mixed:
       - numeric (rmse)
       - class (accuracy)
@@ -177,6 +188,7 @@
       * only numeric metrics.
       * a mix of class metrics and class probability metrics.
       * a mix of dynamic and static survival metrics.
+      * a mix of quantile metrics and numeric metrics.
       i The following metric function types are being mixed:
       - class (accuracy, sens)
       - other (foobar <test>, abort <namespace:rlang>)
@@ -191,6 +203,7 @@
       * only numeric metrics.
       * a mix of class metrics and class probability metrics.
       * a mix of dynamic and static survival metrics.
+      * a mix of quantile metrics and numeric metrics.
       i The following metric function types are being mixed:
       - class (accuracy, sens)
       - other (foobar <test>, abort <namespace:rlang>)
@@ -205,6 +218,7 @@
       * only numeric metrics.
       * a mix of class metrics and class probability metrics.
       * a mix of dynamic and static survival metrics.
+      * a mix of quantile metrics and numeric metrics.
       i The following metric function types are being mixed:
       - other (foobar <test>)
 

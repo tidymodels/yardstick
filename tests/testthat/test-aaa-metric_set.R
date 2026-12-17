@@ -141,6 +141,123 @@ test_that("metric_set() - quantile", {
   )
 })
 
+test_that("metric_set() - can mix quantile and numeric", {
+  example <- dplyr::tibble(
+    preds = hardhat::quantile_pred(
+      rbind(1:5, 8:12, c(2, 3, 5, 7, 11), c(4, 4, 6, 9, 9)),
+      c(0.1, 0.25, 0.5, 0.75, 0.9)
+    ),
+    truth = c(3.3, 7.1, 4.6, 6.2),
+    wts = c(1, 2, 1, 3),
+    group = c("a", "a", "b", "b")
+  )
+  example$med <- median(example$preds)
+
+  set <- metric_set(weighted_interval_score, rmse, mae)
+
+  expect_identical(
+    set(example, truth = truth, estimate = preds),
+    dplyr::bind_rows(
+      weighted_interval_score(example, truth, preds),
+      rmse(example, truth, med),
+      mae(example, truth, med)
+    )
+  )
+
+  set_reordered <- metric_set(rmse, weighted_interval_score, mae)
+
+  expect_s3_class(set_reordered, "quantile_metric_set")
+  expect_identical(
+    set_reordered(example, truth = truth, estimate = preds),
+    set(example, truth = truth, estimate = preds)[c(2, 1, 3), ]
+  )
+
+  expect_identical(
+    set(dplyr::group_by(example, group), truth, preds, case_weights = wts),
+    dplyr::bind_rows(
+      weighted_interval_score(
+        dplyr::group_by(example, group),
+        truth,
+        preds,
+        case_weights = wts
+      ),
+      rmse(dplyr::group_by(example, group), truth, med, case_weights = wts),
+      mae(dplyr::group_by(example, group), truth, med, case_weights = wts)
+    )
+  )
+
+  example$.pred_median <- 0
+  expect_identical(
+    set(example, truth = truth, estimate = preds)$.estimate[2],
+    rmse_vec(example$truth, example$med)
+  )
+})
+
+test_that("metric_set() - quantile and numeric uses median() as is", {
+  example <- dplyr::tibble(
+    interpolated = hardhat::quantile_pred(
+      rbind(c(1, 2, 4), c(8, 9, 12)),
+      c(0.1, 0.4, 0.8)
+    ),
+    no_median = hardhat::quantile_pred(rbind(1:2, 8:9), c(0.1, 0.4)),
+    truth = c(3.3, 7.1)
+  )
+
+  set <- metric_set(rmse, weighted_interval_score)
+
+  expect_identical(
+    set(example, truth, interpolated)$.estimate[1],
+    rmse_vec(example$truth, median(example$interpolated))
+  )
+  expect_identical(
+    set(example, truth, no_median, na_rm = FALSE)$.estimate[1],
+    NA_real_
+  )
+  expect_identical(
+    set(example, truth, no_median)$.estimate[1],
+    rmse_vec(example$truth, c(NA_real_, NA_real_))
+  )
+})
+
+test_that("metric_set() - quantile and numeric works with metric_tweak()", {
+  example <- dplyr::tibble(
+    preds = hardhat::quantile_pred(
+      rbind(1:5, 8:12, c(2, 3, 5, 7, 11)),
+      c(0.1, 0.25, 0.5, 0.75, 0.9)
+    ),
+    truth = c(3.3, 7.1, 4.6)
+  )
+
+  huber_2 <- metric_tweak("huber_2", huber_loss, delta = 2)
+  wis_mid <- metric_tweak(
+    "wis_mid",
+    weighted_interval_score,
+    quantile_levels = c(0.25, 0.5, 0.75)
+  )
+  set <- metric_set(huber_2, wis_mid)
+
+  expect_identical(
+    set(example, truth, preds)$.estimate,
+    c(
+      huber_loss_vec(example$truth, median(example$preds), delta = 2),
+      weighted_interval_score_vec(
+        example$truth,
+        example$preds,
+        quantile_levels = c(0.25, 0.5, 0.75)
+      )
+    )
+  )
+})
+
+test_that("metric_set() - quantile and numeric needs quantile estimate", {
+  set <- metric_set(rmse, weighted_interval_score)
+
+  expect_snapshot(
+    error = TRUE,
+    set(solubility_test, truth = solubility, estimate = prediction)
+  )
+})
+
 test_that("metric_set() - can mix class and prob", {
   skip_if_not_installed("tidyr")
 

@@ -137,4 +137,4 @@ Collate:
     'template.R'
     'validation.R'
     'yardstick-package.R'
-Config/roxygen2/version: 8.1.0
+Config/roxygen2/version: 8.1.2
