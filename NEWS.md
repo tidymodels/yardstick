@@ -1,5 +1,7 @@
 # yardstick (development version)
 
+* `gini_coef()` no longer uses `truth` to break ties in `estimate`. Previously, a constant `estimate` had a perfect score of 1; it now scores 0.
+
 # yardstick 1.5.0
 
 ## New Metrics
