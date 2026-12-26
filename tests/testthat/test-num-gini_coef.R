@@ -176,3 +176,35 @@ test_that("zero sum truth returns NA with warning", {
   )
   expect_identical(result, NA_real_)
 })
+
+test_that("ties in the estimate are not broken by the truth", {
+  truth <- c(1, 4, 2, 8, 5, 7)
+
+  expect_equal(gini_coef_vec(truth, rep(3, 6)), 0)
+
+  # Average over both orders of the only tie
+  tied <- c(1, 2, 3, 4, 5, 5)
+  one <- c(1, 2, 3, 4, 5, 6)
+  other <- c(1, 2, 3, 4, 6, 5)
+  expect_equal(
+    gini_coef_vec(truth, tied),
+    mean(c(gini_coef_vec(truth, one), gini_coef_vec(truth, other)))
+  )
+
+  # Row order doesn't matter
+  expect_equal(
+    gini_coef_vec(rev(truth), rev(tied)),
+    gini_coef_vec(truth, tied)
+  )
+})
+
+test_that("frequency weights match repeated rows", {
+  truth <- c(1, 4, 2, 8, 5, 7)
+  estimate <- c(2, 2, 3, 5, 5, 4)
+  weights <- c(1, 3, 2, 1, 2, 4)
+
+  expect_equal(
+    gini_coef_vec(truth, estimate, case_weights = weights),
+    gini_coef_vec(rep(truth, weights), rep(estimate, weights))
+  )
+})

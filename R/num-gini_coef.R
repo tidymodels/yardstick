@@ -142,8 +142,7 @@ gini_coef_impl <- function(truth, estimate, case_weights) {
 }
 
 gini_raw <- function(truth, order_by, case_weights) {
-  # Sort by order_by (descending), then by truth (descending) for ties
-  ord <- order(order_by, truth, decreasing = TRUE)
+  ord <- order(order_by, decreasing = TRUE)
   truth_sorted <- truth[ord]
 
   if (is.null(case_weights)) {
@@ -161,6 +160,12 @@ gini_raw <- function(truth, order_by, case_weights) {
   cumulative_truth <- cumsum(weighted_truth)
   total_truth <- sum(weighted_truth)
   truth_proportions <- cumulative_truth / total_truth
+
+  # Tied values can't be ranked, so only keep the last point of each tie. The
+  # curve is then a straight line across the tie, whatever the order within it.
+  last_of_tie <- !duplicated(order_by[ord], fromLast = TRUE)
+  weight_proportions <- weight_proportions[last_of_tie]
+  truth_proportions <- truth_proportions[last_of_tie]
 
   # Calculate area under the Lorenz curve using trapezoidal rule
   # Prepend 0 for the origin
